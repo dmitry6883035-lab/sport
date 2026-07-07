@@ -1,0 +1,24 @@
+ConnectionStrings:
+  Default: # from appsettings.user.yml or env ConnectionStrings__Default
+
+Jwt:
+  Key: # from appsettings.user.yml or env Jwt__Key (min 32 chars)
+  Issuer: sportin-me
+  Audience: sportin-me
+  ExpiresInSeconds: 86400
+
+OAuth:
+  Yandex:
+    ClientId: # from env or user secrets
+    ClientSecret: # from env or user secrets
+  VK:
+    ClientId: # from env or user secrets
+    ClientSecret: # from env or user secrets
+
+FrontendUrl: http://localhost:5000
+
+Logging:
+  LogLevel:
+    Default: Information
+    Microsoft.AspNetCore: Warning
+    Microsoft.EntityFrameworkCore.Database.Command: Warning

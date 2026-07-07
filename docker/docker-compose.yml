@@ -1,0 +1,64 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sportin-postgres
+    environment:
+      POSTGRES_DB: sport
+      POSTGRES_USER: sportin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sportin_local}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sportin -d sport"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - sportin-net
+
+  api-host:
+    build:
+      context: ..
+      dockerfile: src/api/SportInMe.ApiHost/Dockerfile
+    container_name: sportin-api
+    env_file:
+      - ./api-host.env
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - Jwt__Issuer=sportin-me
+      - Jwt__Audience=sportin-me
+      - FrontendUrl=http://localhost:3000
+      - OAuth__Yandex__ClientId=${YANDEX_CLIENT_ID:-}
+      - OAuth__Yandex__ClientSecret=${YANDEX_CLIENT_SECRET:-}
+      - OAuth__VK__ClientId=${VK_CLIENT_ID:-}
+      - OAuth__VK__ClientSecret=${VK_CLIENT_SECRET:-}
+    ports:
+      - "8088:8088"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - sportin-net
+
+  web:
+    build:
+      context: ../src/web/sportin-console
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: http://localhost:8088
+    container_name: sportin-web
+    ports:
+      - "3000:5000"
+    depends_on:
+      - api-host
+    networks:
+      - sportin-net
+
+volumes:
+  postgres-data:
+
+networks:
+  sportin-net:
+    driver: bridge

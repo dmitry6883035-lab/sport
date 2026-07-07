@@ -1,0 +1,27 @@
+## .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+appsettings.user.yml
+secrets.yml
+
+## Frontend
+node_modules/
+dist/
+.env.local
+
+## Docker
+docker/.env
+docker/api-host.env
+docker/dragonfly-data/
+docker/postgres-data/
+
+## OS
+.DS_Store
+Thumbs.db
+
+## Rider/VS
+.idea/
+*.DotSettings.user
