@@ -10,7 +10,6 @@ namespace SportInMe.ApiHost.Controllers;
 public sealed class MediaController(MediaService service) : ControllerBase
 {
     [HttpGet("Img/{id:int}")]
-    [ResponseCache(Duration = 86400, Location = ResponseCacheLocation.Any, VaryByQueryKeys = ["size"])]
     public async Task<IActionResult> Img(int id, [FromQuery] string? size, CancellationToken ct)
     {
         if (!LegacyImageSizeExtensions.TryParse(size, out var imageSize))
