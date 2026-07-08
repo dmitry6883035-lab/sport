@@ -13,6 +13,7 @@ import type { WorkoutSessionDto } from '../api/client';
 import WorkoutListItem from '../components/workout/WorkoutListItem';
 import { addDays, formatWorkoutDate, getMonday, toDateOnly } from '../utils/dates';
 import { hhMmSsToSeconds, secondsToHhMmSs } from '../utils/duration';
+import { formatDistance } from '../utils/distance';
 
 function formatCompactDuration(seconds: number) {
   if (!seconds) return '00:00';
@@ -111,7 +112,7 @@ export default function WorkoutsPage() {
         </Box>
         <Box className="workout-stat">
           <span>Distance</span>
-          <strong>{(weekSummary.plannedMeters / 1000).toFixed(1)} km</strong>
+          <strong>{formatDistance(weekSummary.plannedMeters)}</strong>
         </Box>
         <IconButton onClick={() => changeWeek('right')}><ArrowForwardIcon /></IconButton>
       </Box>
@@ -149,8 +150,8 @@ export default function WorkoutsPage() {
                   </Stack>
                 </Box>
                 <Box className="workout-session-metrics">
-                  <span>Plan {formatCompactDuration(summary.plannedSeconds)} / {(summary.plannedMeters / 1000).toFixed(1)} km</span>
-                  <span>Fact {formatCompactDuration(summary.factSeconds)} / {(summary.factMeters / 1000).toFixed(1)} km</span>
+                  <span>Plan {formatCompactDuration(summary.plannedSeconds)} / {formatDistance(summary.plannedMeters)}</span>
+                  <span>Fact {formatCompactDuration(summary.factSeconds)} / {formatDistance(summary.factMeters)}</span>
                 </Box>
                 {w.description && <Typography className="workout-session-description">{w.description}</Typography>}
                 <Box className="workout-activity-list">

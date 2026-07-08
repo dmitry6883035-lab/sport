@@ -10,6 +10,7 @@ import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import { ActivityIcon } from '../components/ActivityIcon';
 import { trainingApi, type MesocyclesDto } from '../api/client';
 import { secondsToHhMmSs } from '../utils/duration';
+import { formatDistance } from '../utils/distance';
 
 function todayDateOnly() {
   return new Date().toISOString().slice(0, 10);
@@ -187,7 +188,7 @@ export default function MesocyclesPage() {
                       <Stack key={activity.activityId} direction="row" spacing={0.75} sx={{ alignItems: 'center', mb: 0.5 }}>
                         <ActivityIcon name={activity.activityName} fontSize="small" color="primary" />
                         <Typography variant="caption">
-                          {activity.activityName}: {(activity.valueFact / 1000).toFixed(1)} km
+                          {activity.activityName}: {formatDistance(activity.valueFact, activity.activityName)}
                         </Typography>
                       </Stack>
                     ))}

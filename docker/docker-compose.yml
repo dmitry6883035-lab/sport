@@ -43,12 +43,15 @@ services:
       - sportin-net
 
   web:
-    build:
-      context: ../src/web/sportin-console
-      dockerfile: Dockerfile
-      args:
-        VITE_API_BASE_URL: http://localhost:8088
+    image: node:20-alpine
     container_name: sportin-web
+    working_dir: /app
+    environment:
+      - VITE_API_BASE_URL=http://localhost:8088
+    volumes:
+      - ../src/web/sportin-console:/app
+      - web-node-modules:/app/node_modules
+    command: sh -c "npm install --no-audit --no-fund && npm run dev"
     ports:
       - "3000:5000"
     depends_on:
@@ -58,6 +61,7 @@ services:
 
 volumes:
   postgres-data:
+  web-node-modules:
 
 networks:
   sportin-net:

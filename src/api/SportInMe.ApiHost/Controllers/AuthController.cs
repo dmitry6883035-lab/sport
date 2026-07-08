@@ -43,7 +43,18 @@ public sealed class AuthController(
     public async Task<ActionResult<TokenResponse>> Login([FromBody] LoginRequest req)
     {
         var user = await userManager.FindByEmailAsync(req.Email);
-        if (user is null || !await userManager.CheckPasswordAsync(user, req.Password))
+        if (user is null)
+            return Unauthorized(new { error = "Invalid credentials" });
+
+        var passwordValid = await userManager.CheckPasswordAsync(user, req.Password);
+        if (!passwordValid
+            && user.PasswordHash?.StartsWith("LEGACY:", StringComparison.Ordinal) == true
+            && LegacyPasswordHasher.Verify(user.PasswordHash["LEGACY:".Length..], req.Password, user.Email ?? req.Email))
+        {
+            passwordValid = true;
+        }
+
+        if (!passwordValid)
             return Unauthorized(new { error = "Invalid credentials" });
 
         return Ok(BuildTokenResponse(user));

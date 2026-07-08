@@ -6,15 +6,12 @@ import { useNavigate } from 'react-router-dom';
 import { activitiesApi, workoutsApi, type ActivityDto, type WorkoutSessionDto } from '../api/client';
 import { addDays, getMonday, toDateOnly } from '../utils/dates';
 import { secondsToHhMmSs } from '../utils/duration';
+import { formatDistance } from '../utils/distance';
 import { downloadBlob } from '../utils/download';
 
 function durationToSeconds(value: string) {
   const [hours, minutes, seconds] = value.split(':').map(Number);
   return (hours || 0) * 3600 + (minutes || 0) * 60 + (seconds || 0);
-}
-
-function formatKm(meters: number) {
-  return `${(meters / 1000).toFixed(1)} km`;
 }
 
 function activityTotals(workouts: WorkoutSessionDto[]) {
@@ -138,8 +135,8 @@ export default function WorkoutSearchPage() {
                   <tr key={`${workout.id}-${activity.id}`} onClick={() => navigate(`/workout/${workout.id}`)}>
                     <td>{workout.workoutDate}</td>
                     <td>{activity.activityName}</td>
-                    <td>{formatKm(activity.valuePlan)} / {activity.durationPlan}</td>
-                    <td>{formatKm(activity.valueFact)} / {activity.durationFact}</td>
+                    <td>{formatDistance(activity.valuePlan, activity.activityName)} / {activity.durationPlan}</td>
+                    <td>{formatDistance(activity.valueFact, activity.activityName)} / {activity.durationFact}</td>
                     <td>{workout.tags}</td>
                   </tr>
                 )))}
@@ -150,7 +147,7 @@ export default function WorkoutSearchPage() {
             <Typography variant="h6">TTL</Typography>
             {totals.map(total => (
               <Typography key={total.activityName}>
-                {total.activityName}: P {formatKm(total.valuePlan)} / {secondsToHhMmSs(total.durationPlan)}; A {formatKm(total.valueFact)} / {secondsToHhMmSs(total.durationFact)}
+                {total.activityName}: P {formatDistance(total.valuePlan, total.activityName)} / {secondsToHhMmSs(total.durationPlan)}; A {formatDistance(total.valueFact, total.activityName)} / {secondsToHhMmSs(total.durationFact)}
               </Typography>
             ))}
           </Paper>

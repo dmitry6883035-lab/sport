@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Box, Button, CircularProgress, Paper, Typography } from '@mui/material';
 import { useNavigate, useParams } from 'react-router-dom';
 import { deviceDataApi, type DeviceDataDetailsDto } from '../api/client';
+import { formatDistance } from '../utils/distance';
 
 export default function DeviceDataDetailsPage() {
   const { id } = useParams();
@@ -30,7 +31,7 @@ export default function DeviceDataDetailsPage() {
         <Typography>Sport: {data.activityName ?? data.activitySport ?? '-'}</Typography>
         <Typography>Start: {data.start ? new Date(data.start).toLocaleString('ru-RU') : '-'}</Typography>
         <Typography>Duration: {data.durationSeconds ?? '-'} sec</Typography>
-        <Typography>Distance: {data.distanceMeters ? `${(data.distanceMeters / 1000).toFixed(2)} km` : '-'}</Typography>
+        <Typography>Distance: {formatDistance(Number(data.distanceMeters ?? 0), data.activityName ?? undefined)}</Typography>
       </Paper>
       <Paper sx={{ overflow: 'auto', mb: 2 }}>
         <table className="legacy-table">
@@ -50,7 +51,7 @@ export default function DeviceDataDetailsPage() {
                 <td>{index + 1}</td>
                 <td>{lap.startTime ? new Date(lap.startTime).toLocaleString('ru-RU') : '-'}</td>
                 <td>{lap.totalTimeSeconds ?? '-'}</td>
-                <td>{lap.distanceMeters ? `${(lap.distanceMeters / 1000).toFixed(2)} km` : '-'}</td>
+                <td>{lap.distanceMeters ? formatDistance(Number(lap.distanceMeters), data.activityName ?? undefined) : '-'}</td>
                 <td>{lap.averageHeartRateBpm ?? '-'}</td>
                 <td>{lap.maximumHeartRateBpm ?? '-'}</td>
               </tr>
@@ -77,7 +78,7 @@ export default function DeviceDataDetailsPage() {
                 <td>{point.time ? new Date(point.time).toLocaleTimeString('ru-RU') : '-'}</td>
                 <td>{point.heartRateBpm ?? '-'}</td>
                 <td>{point.altitudeMeters ?? '-'}</td>
-                <td>{point.distanceMeters ?? '-'}</td>
+                <td>{point.distanceMeters != null ? formatDistance(Number(point.distanceMeters), data.activityName ?? undefined) : '-'}</td>
                 <td>{point.speed ?? '-'}</td>
                 <td>{point.latitudeDegrees && point.longitudeDegrees ? `${point.latitudeDegrees}, ${point.longitudeDegrees}` : '-'}</td>
               </tr>

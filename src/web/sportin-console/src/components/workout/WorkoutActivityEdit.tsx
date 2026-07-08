@@ -3,6 +3,7 @@ import AddIcon from '@mui/icons-material/Add';
 import RemoveIcon from '@mui/icons-material/Remove';
 import type { ActivityDto, ActivityPlaceDto, WorkoutActivityItemRequest } from '../../api/client';
 import { hhMmSsToTimeInput, timeInputToHhMmSs } from '../../utils/duration';
+import { parseDistanceInput, formatDistanceInput } from '../../utils/distance';
 import { colors } from '../../theme/colors';
 
 interface Props {
@@ -84,18 +85,22 @@ export default function WorkoutActivityEdit({
           size="small"
           type="number"
           fullWidth
-          value={activity.valuePlan ? activity.valuePlan / 1000 : ''}
-          onChange={e => onChange({ ...activity, valuePlan: Math.round(Number(e.target.value || 0) * 1000) })}
+          slotProps={{ htmlInput: { min: 0, step: 0.1 } }}
+          placeholder="5.0"
+          value={formatDistanceInput(activity.valuePlan)}
+          onChange={e => onChange({ ...activity, valuePlan: parseDistanceInput(e.target.value) })}
         />
       </Box>
       <Box sx={{ display: 'flex', gap: 2, mb: 1.5, alignItems: 'center' }}>
-        <Typography sx={{ minWidth: 120, fontSize: 15 }}>Value Fact</Typography>
+        <Typography sx={{ minWidth: 120, fontSize: 15 }}>Value Fact (km)</Typography>
         <TextField
           size="small"
           type="number"
           fullWidth
-          value={activity.valueFact ? activity.valueFact / 1000 : ''}
-          onChange={e => onChange({ ...activity, valueFact: Math.round(Number(e.target.value || 0) * 1000) })}
+          slotProps={{ htmlInput: { min: 0, step: 0.1 } }}
+          placeholder="5.6"
+          value={formatDistanceInput(activity.valueFact)}
+          onChange={e => onChange({ ...activity, valueFact: parseDistanceInput(e.target.value) })}
         />
       </Box>
       <Box sx={{ display: 'flex', gap: 2, mb: 1.5, alignItems: 'center' }}>

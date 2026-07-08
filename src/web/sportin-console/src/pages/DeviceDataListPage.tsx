@@ -2,6 +2,7 @@ import { ChangeEvent, useEffect, useState } from 'react';
 import { Box, Button, CircularProgress, Paper, Typography } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { deviceDataApi, type DeviceDataListItemDto } from '../api/client';
+import { formatDistance } from '../utils/distance';
 
 function statusName(status: number) {
   switch (status) {
@@ -88,7 +89,7 @@ export default function DeviceDataListPage() {
                   <td onClick={() => navigate(`/device-data/${item.id}`)}>{item.fileName}</td>
                   <td>{item.activityName ?? '-'}</td>
                   <td>{item.start ? new Date(item.start).toLocaleString('ru-RU') : '-'}</td>
-                  <td>{item.distanceMeters ? `${(item.distanceMeters / 1000).toFixed(2)} km` : '-'}</td>
+                  <td>{item.distanceMeters ? formatDistance(Number(item.distanceMeters), item.activityName ?? undefined) : '-'}</td>
                   <td>{statusName(item.status)}</td>
                   <td>
                     <Button size="small" onClick={() => recalculate(item.id)}>Recalculate</Button>

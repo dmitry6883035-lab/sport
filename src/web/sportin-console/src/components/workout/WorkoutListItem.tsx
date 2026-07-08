@@ -2,14 +2,15 @@ import { Box, Typography } from '@mui/material';
 import type { WorkoutActivityItemDto } from '../../api/client';
 import { ActivityIcon } from '../ActivityIcon';
 import { hhMmSsToDisplay } from '../../utils/duration';
+import { formatDistance } from '../../utils/distance';
 
 interface Props {
   item: WorkoutActivityItemDto;
 }
 
 export default function WorkoutListItem({ item }: Props) {
-  const planKm = item.valuePlan ? (item.valuePlan / 1000).toFixed(1) : '';
-  const factKm = item.valueFact ? (item.valueFact / 1000).toFixed(1) : '';
+  const planDistance = formatDistance(item.valuePlan, item.activityName);
+  const factDistance = formatDistance(item.valueFact, item.activityName);
   const planDur = hhMmSsToDisplay(item.durationPlan);
   const factDur = hhMmSsToDisplay(item.durationFact);
 
@@ -24,7 +25,7 @@ export default function WorkoutListItem({ item }: Props) {
       </Box>
       <Box className="workout-activity-metric">
         <span>Distance</span>
-        <strong>{planKm || '-'} / {factKm || '-'}</strong>
+        <strong>{planDistance === '-' && factDistance === '-' ? '- / -' : `${planDistance} / ${factDistance}`}</strong>
       </Box>
       <Box className="workout-activity-metric">
         <span>Time</span>

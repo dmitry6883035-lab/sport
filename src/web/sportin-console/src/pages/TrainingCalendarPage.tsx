@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Box, Button, ButtonGroup, CircularProgress, FormControl, IconButton, InputLabel,
-  Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Select, TextField, Tooltip, Typography,
+  Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Select, TextField, Tooltip,
 } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
@@ -27,6 +27,7 @@ import {
   type WorkoutSessionDto,
 } from '../api/client';
 import { secondsToHhMmSs } from '../utils/duration';
+import { formatDistance, formatDistanceMeters } from '../utils/distance';
 import { downloadBlob } from '../utils/download';
 
 const dayColumnFormatter = new Intl.DateTimeFormat('en-US', { weekday: 'long' });
@@ -44,10 +45,6 @@ function formatWeekRange(week: TrainingCalendarWeekDto) {
 function formatSeconds(seconds: number) {
   if (!seconds) return '-';
   return secondsToHhMmSs(seconds).substring(0, 5);
-}
-
-function formatKm(meters: number) {
-  return meters ? `${(meters / 1000).toFixed(1)} km` : '-';
 }
 
 const CALENDAR_STATE_KEY = 'training-calendar-state';
@@ -157,8 +154,8 @@ function CalendarWorkout({ workout }: { workout: WorkoutSessionDto }) {
         {workoutBodyText(workout)}
       </div>
       <div className="tp-workout-card-footer">
-        <span>P: {formatSeconds(plannedSeconds)} / {formatKm(plannedMeters)}</span>
-        <span>A: {formatSeconds(factSeconds)} / {formatKm(factMeters)}</span>
+        <span>P: {formatSeconds(plannedSeconds)} / {formatDistanceMeters(plannedMeters)}</span>
+        <span>A: {formatSeconds(factSeconds)} / {formatDistanceMeters(factMeters)}</span>
       </div>
     </div>
   );
@@ -173,9 +170,6 @@ function CalendarDay({ day }: { day: TrainingCalendarDayDto }) {
   const navigate = useNavigate();
   const openMetricDialog = useCalendarMetricsDialog();
   const openNoteDialog = useCalendarNoteDialog();
-  const hasDayContent = day.coachNotes.length > 0
-    || day.competitions.length > 0
-    || day.slots.some(slot => slot.workouts.length > 0 || day.metricValues.some(metric => metric.dayTime === slot.dayTime));
 
   return (
     <div className={`tp-calendar-day${day.isToday ? ' is-today' : ''}`}>
@@ -223,12 +217,6 @@ function CalendarDay({ day }: { day: TrainingCalendarDayDto }) {
           ))}
         </div>
       ))}
-      {!hasDayContent && (
-        <div className="tp-day-empty">
-          <span>Open slot</span>
-          <strong>Plan the day</strong>
-        </div>
-      )}
       <div className="tp-day-actions">
         <Button size="small" startIcon={<FavoriteBorderIcon />} onClick={() => openMetricDialog(day.date, 0)}>Metric</Button>
         <Button size="small" startIcon={<NoteAddIcon />} onClick={() => openNoteDialog(day.date)}>Note</Button>
@@ -268,7 +256,7 @@ function WeekTotals({ week }: { week: TrainingCalendarWeekDto }) {
           <ActivityIcon name={activity.activityName} fontSize="small" />
           <div>
             <strong>{activity.activityName}</strong>
-            <span>P {formatKm(activity.valuePlan)} / A {formatKm(activity.valueFact)}</span>
+            <span>P {formatDistance(activity.valuePlan, activity.activityName)} / A {formatDistance(activity.valueFact, activity.activityName)}</span>
           </div>
         </div>
       ))}
@@ -290,7 +278,6 @@ export default function TrainingCalendarPage() {
   const [loading, setLoading] = useState(true);
   const [metricDialog, setMetricDialog] = useState<null | { date: string; dayTime: number; values: MetricValueDto[] }>(null);
   const [noteDialog, setNoteDialog] = useState<null | (SaveCoachNoteRequest & { id?: string })>(null);
-  const [librarySearch, setLibrarySearch] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -402,14 +389,6 @@ export default function TrainingCalendarPage() {
     downloadBlob(response.data, 'sportinme-calendar.ics');
   }
 
-  const libraryWorkouts = calendar?.weeks
-    .flatMap(week => week.days)
-    .flatMap(day => day.slots)
-    .flatMap(slot => slot.workouts)
-    .filter(workout => {
-      const text = `${workoutTitle(workout)} ${workout.description ?? ''} ${workout.tags ?? ''}`.toLowerCase();
-      return text.includes(librarySearch.toLowerCase());
-    }) ?? [];
   const calendarStats = calendar?.weeks.reduce((totals, week) => ({
     plannedSeconds: totals.plannedSeconds + week.totalPlannedSeconds,
     factSeconds: totals.factSeconds + week.totalFactSeconds,
@@ -426,8 +405,8 @@ export default function TrainingCalendarPage() {
         <section className="tp-calendar-hero">
           <div className="tp-calendar-hero-copy">
             <span>Coach command center</span>
-            <h1>{athleteName ? `Календарь: ${athleteName}` : (calendar ? formatCalendarTitle(calendar.selectedDate) : 'Training calendar')}</h1>
-            <p>{athleteName ? 'Просмотр тренировочного календаря спортсмена.' : 'Plan the week, review load, and jump into every workout from one focused workspace.'}</p>
+            <h1>{athleteName ? `${athleteName}'s calendar` : (calendar ? formatCalendarTitle(calendar.selectedDate) : 'Training calendar')}</h1>
+            <p>{athleteName ? 'Review and manage the athlete training schedule from one workspace.' : 'Plan the week, review load, and jump into every workout from one focused workspace.'}</p>
           </div>
           <div className="tp-calendar-hero-actions">
             <ButtonGroup variant="contained">
@@ -465,88 +444,53 @@ export default function TrainingCalendarPage() {
           </div>
           <div>
             <span>Distance</span>
-            <strong>{formatKm(calendarStats.plannedMeters)}</strong>
+            <strong>{formatDistance(calendarStats.plannedMeters)}</strong>
           </div>
         </section>
-        <section className="tp-command-layout">
-          <aside className="tp-library-panel tp-dashboard-panel">
-            <div className="tp-library-head">
-              <strong>Workout Library</strong>
-              <button type="button" onClick={() => navigate('/workout/new')}>+ New</button>
+        <section className="tp-calendar-main">
+          <div className="tp-calendar-toolbar">
+            <div className="tp-athlete">
+              <div className="tp-avatar">{(athleteName ?? 'SI').slice(0, 2).toUpperCase()}</div>
+              <div>
+                <span>{athleteName ? 'Athlete calendar' : 'SportInMe'}</span>
+                <h2>{athleteName ?? 'Weekly training board'}</h2>
+              </div>
             </div>
-            <TextField
-              size="small"
-              placeholder="Search"
-              value={librarySearch}
-              onChange={event => setLibrarySearch(event.target.value)}
-              fullWidth
-              sx={{ mb: 1.5 }}
-            />
-            <div className="tp-library-tools">
-              <span>Sort</span>
-              <span>Filter</span>
+            <div className="tp-toolbar-actions">
+              <Button startIcon={<FileDownloadIcon />} onClick={exportICal}>Outlook</Button>
+              <Button startIcon={<PrintIcon />} onClick={() => window.print()}>Print</Button>
             </div>
-            <Typography variant="caption" sx={{ display: 'block', mb: 1 }}>My Library {libraryWorkouts.length}</Typography>
-            <div className="tp-library-list">
-              {libraryWorkouts.map(workout => (
-                <div key={workout.id} className="tp-library-item" onClick={() => navigate(`/workout/${workout.id}`)}>
-                  <strong>{workoutTitle(workout)}</strong>
-                  <span>{formatSeconds(workout.activities.reduce((sum, activity) => sum + durationToSeconds(activity.durationPlan), 0))}</span>
-                </div>
-              ))}
-              {libraryWorkouts.length === 0 && (
-                <div className="tp-library-empty">
-                  <strong>No workouts found</strong>
-                  <span>Try another search or create a new workout.</span>
-                </div>
-              )}
-            </div>
-          </aside>
-          <section className="tp-calendar-main">
-            <div className="tp-calendar-toolbar">
-              <div className="tp-athlete">
-                <div className="tp-avatar">{(athleteName ?? 'SI').slice(0, 2).toUpperCase()}</div>
+          </div>
+
+          {loading && <Box sx={{ display: 'flex', justifyContent: 'center', pt: 4 }}><CircularProgress /></Box>}
+
+          {!loading && calendar?.weeks.map(week => (
+            <section key={week.start} className="tp-week">
+              <div className="tp-week-head">
                 <div>
-                  <span>{athleteName ? 'Athlete calendar' : 'SportInMe'}</span>
-                  <h2>{athleteName ?? 'Weekly training board'}</h2>
+                  <span>Week focus</span>
+                  <WeekPicker
+                    weekStart={week.start}
+                    label={formatWeekRange(week)}
+                    onSelect={moveTo}
+                  />
                 </div>
-              </div>
-              <div className="tp-toolbar-actions">
-                <Button startIcon={<FileDownloadIcon />} onClick={exportICal}>Outlook</Button>
-                <Button startIcon={<PrintIcon />} onClick={() => window.print()}>Print</Button>
-              </div>
-            </div>
-
-            {loading && <Box sx={{ display: 'flex', justifyContent: 'center', pt: 4 }}><CircularProgress /></Box>}
-
-            {!loading && calendar?.weeks.map(week => (
-              <section key={week.start} className="tp-week">
-                <div className="tp-week-head">
-                  <div>
-                    <span>Week focus</span>
-                    <WeekPicker
-                      weekStart={week.start}
-                      label={formatWeekRange(week)}
-                      onSelect={moveTo}
-                    />
+                {week.mesocycles.length > 0 && (
+                  <div className="tp-mesocycles">
+                    {week.mesocycles.map(mesocycle => (
+                      <span key={mesocycle.id} style={{ backgroundColor: mesocycle.color }}>
+                        {mesocycle.name}
+                      </span>
+                    ))}
                   </div>
-                  {week.mesocycles.length > 0 && (
-                    <div className="tp-mesocycles">
-                      {week.mesocycles.map(mesocycle => (
-                        <span key={mesocycle.id} style={{ backgroundColor: mesocycle.color }}>
-                          {mesocycle.name}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                <div className="tp-week-grid">
-                  {week.days.map(day => <CalendarDay key={day.date} day={day} />)}
-                  <WeekTotals week={week} />
-                </div>
-              </section>
-            ))}
-          </section>
+                )}
+              </div>
+              <div className="tp-week-grid">
+                {week.days.map(day => <CalendarDay key={day.date} day={day} />)}
+                <WeekTotals week={week} />
+              </div>
+            </section>
+          ))}
         </section>
       <Dialog open={!!metricDialog} onClose={() => setMetricDialog(null)} fullWidth maxWidth="sm">
         <DialogTitle>Metrics</DialogTitle>

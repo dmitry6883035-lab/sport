@@ -5,13 +5,10 @@ import {
 import { statisticsApi, type MetricsStatisticsDto, type PlannedActualStatisticsDto } from '../api/client';
 import { addDays, getMonday, toDateOnly } from '../utils/dates';
 import { secondsToHhMmSs } from '../utils/duration';
+import { formatDistance } from '../utils/distance';
 import { downloadBlob } from '../utils/download';
 
 type Mode = 'charts' | 'tables' | 'metrics';
-
-function formatKm(meters: number) {
-  return `${(meters / 1000).toFixed(1)} km`;
-}
 
 export default function StatisticsPage() {
   const monday = getMonday(new Date());
@@ -110,8 +107,8 @@ export default function StatisticsPage() {
                   <td>{activity.activityName}</td>
                   <td>{secondsToHhMmSs(activity.durationPlanSeconds)}</td>
                   <td>{secondsToHhMmSs(activity.durationFactSeconds)}</td>
-                  <td>{formatKm(activity.valuePlan)}</td>
-                  <td>{formatKm(activity.valueFact)}</td>
+                  <td>{formatDistance(activity.valuePlan, activity.activityName)}</td>
+                  <td>{formatDistance(activity.valueFact, activity.activityName)}</td>
                 </tr>
               ))}
             </tbody>
