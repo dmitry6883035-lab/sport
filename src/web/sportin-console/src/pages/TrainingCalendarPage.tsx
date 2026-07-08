@@ -12,6 +12,7 @@ import NoteAddIcon from '@mui/icons-material/NoteAdd';
 import PrintIcon from '@mui/icons-material/Print';
 import FileDownloadIcon from '@mui/icons-material/FileDownload';
 import { ActivityIcon } from '../components/ActivityIcon';
+import { WeekPicker } from '../components/WeekPicker';
 import {
   coachNotesApi,
   metricsApi,
@@ -30,8 +31,6 @@ import { downloadBlob } from '../utils/download';
 
 const dayColumnFormatter = new Intl.DateTimeFormat('en-US', { weekday: 'long' });
 const calendarTitleFormatter = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' });
-const legacyActivityIds = new Set([1, 4, 8, 12, 13, 15, 18, 20, 22, 23, 26, 28, 31, 35, 38, 40]);
-
 function formatCalendarTitle(date: string) {
   return calendarTitleFormatter.format(new Date(date));
 }
@@ -51,6 +50,21 @@ function formatKm(meters: number) {
   return meters ? `${(meters / 1000).toFixed(1)} km` : '-';
 }
 
+const CALENDAR_STATE_KEY = 'training-calendar-state';
+
+function readCalendarState(): { selectedDate?: string; weeks?: number } {
+  try {
+    const raw = sessionStorage.getItem(CALENDAR_STATE_KEY);
+    return raw ? JSON.parse(raw) as { selectedDate?: string; weeks?: number } : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeCalendarState(state: { selectedDate?: string; weeks: number }) {
+  sessionStorage.setItem(CALENDAR_STATE_KEY, JSON.stringify(state));
+}
+
 function activityClassName(activityName: string) {
   const normalized = activityName.toLowerCase();
   if (normalized.includes('bike') || normalized.includes('cycling')) return 'tp-activity-bike';
@@ -64,6 +78,24 @@ function activityClassName(activityName: string) {
 function workoutTitle(workout: WorkoutSessionDto) {
   if (workout.activities.length === 0) return 'Workout';
   return workout.activities.map(activity => activity.activityName).join(' + ');
+}
+
+function isDateOnlyDescription(text: string) {
+  return /^\d{2}\.\d{2}\.\d{4}(\s+\d{1,2}:\d{2}(:\d{2})?)?\s*$/.test(text.trim());
+}
+
+function workoutBodyText(workout: WorkoutSessionDto) {
+  const description = workout.description?.trim();
+  const preActivityComment = workout.preActivityComment?.trim();
+  if (description && !isDateOnlyDescription(description)) return description;
+  if (preActivityComment) return preActivityComment;
+  const fromActivities = workout.activities
+    .map(activity => activity.placeTitle?.trim())
+    .filter((title): title is string => Boolean(title))
+    .filter((title, index, titles) => titles.indexOf(title) === index)
+    .join('\n');
+  if (fromActivities) return fromActivities;
+  return description || 'No description';
 }
 
 function dayTimeClass(dayTime: number) {
@@ -94,11 +126,7 @@ function noteTypeClass(typeName: string, needsAttention: boolean) {
   return needsAttention && !baseClass.endsWith('New') ? `${baseClass}New` : baseClass;
 }
 
-function LegacyActivityGlyph({ activity }: { activity: Pick<WorkoutActivityItemDto, 'activityId' | 'activityName'> }) {
-  if (legacyActivityIds.has(activity.activityId)) {
-    return <span className={`legacy-activity-icon act_${activity.activityId}_icon`} aria-hidden="true" />;
-  }
-
+function CalendarActivityGlyph({ activity }: { activity: Pick<WorkoutActivityItemDto, 'activityName'> }) {
   return <ActivityIcon name={activity.activityName} fontSize="small" sx={{ mr: 0.5 }} />;
 }
 
@@ -122,11 +150,11 @@ function CalendarWorkout({ workout }: { workout: WorkoutSessionDto }) {
       }}
     >
       <div className="tp-workout-card-head">
-        {primaryActivity && <LegacyActivityGlyph activity={primaryActivity} />}
+        {primaryActivity && <CalendarActivityGlyph activity={primaryActivity} />}
         <span>{title}</span>
       </div>
       <div className="tp-workout-card-body">
-        {workout.description || workout.preActivityComment || 'No description'}
+        {workoutBodyText(workout)}
       </div>
       <div className="tp-workout-card-footer">
         <span>P: {formatSeconds(plannedSeconds)} / {formatKm(plannedMeters)}</span>
@@ -224,8 +252,8 @@ function WeekTotals({ week }: { week: TrainingCalendarWeekDto }) {
   return (
     <div className="tp-week-summary">
       <div className="tp-summary-header">
-        <span>WEEK</span>
-        <strong>TOTALS</strong>
+        <span>TOTAL</span>
+        <strong>{formatWeekRange(week)}</strong>
       </div>
       <div className="tp-summary-total">
         <span>Planned</span>
@@ -237,7 +265,7 @@ function WeekTotals({ week }: { week: TrainingCalendarWeekDto }) {
       </div>
       {week.activityValues.map(activity => (
         <div key={activity.activityId} className="tp-summary-activity">
-          <LegacyActivityGlyph activity={activity} />
+          <ActivityIcon name={activity.activityName} fontSize="small" />
           <div>
             <strong>{activity.activityName}</strong>
             <span>P {formatKm(activity.valuePlan)} / A {formatKm(activity.valueFact)}</span>
@@ -251,10 +279,14 @@ function WeekTotals({ week }: { week: TrainingCalendarWeekDto }) {
 export default function TrainingCalendarPage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const querySelectedDate = new URLSearchParams(location.search).get('selectedDate') ?? undefined;
+  const storedCalendarState = readCalendarState();
+  const query = new URLSearchParams(location.search);
+  const querySelectedDate = query.get('selectedDate') ?? storedCalendarState.selectedDate ?? undefined;
+  const queryUserId = query.get('userId') ?? undefined;
+  const queryWeeks = Math.min(4, Math.max(1, Number(query.get('weeks')) || storedCalendarState.weeks || 1));
   const [calendar, setCalendar] = useState<TrainingCalendarDto | null>(null);
   const [selectedDate, setSelectedDate] = useState<string | undefined>(querySelectedDate);
-  const [weeks, setWeeks] = useState(1);
+  const [weeks, setWeeks] = useState(queryWeeks);
   const [loading, setLoading] = useState(true);
   const [metricDialog, setMetricDialog] = useState<null | { date: string; dayTime: number; values: MetricValueDto[] }>(null);
   const [noteDialog, setNoteDialog] = useState<null | (SaveCoachNoteRequest & { id?: string })>(null);
@@ -263,17 +295,50 @@ export default function TrainingCalendarPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await trainingApi.calendar({ selectedDate, weeks, calendarId: 2 });
+      const response = await trainingApi.calendar({
+        selectedDate,
+        weeks,
+        calendarId: 2,
+        userId: queryUserId,
+      });
       setCalendar(response.data);
     } finally {
       setLoading(false);
     }
-  }, [selectedDate, weeks]);
+  }, [selectedDate, weeks, queryUserId]);
+
+  const athleteName = queryUserId && calendar?.subjectUser && calendar.subjectUser.id === queryUserId
+    ? calendar.subjectUser.displayName
+    : null;
 
   useEffect(() => { load(); }, [load]);
 
+  useEffect(() => {
+    if (!calendar) return;
+    writeCalendarState({ selectedDate: calendar.selectedDate, weeks: calendar.weeksCount });
+  }, [calendar]);
+
+  function syncCalendarUrl(nextDate?: string, nextWeeks?: number) {
+    const params = new URLSearchParams(location.search);
+    const date = nextDate ?? selectedDate;
+    const weeksCount = nextWeeks ?? weeks;
+    if (date) params.set('selectedDate', date);
+    else params.delete('selectedDate');
+    if (weeksCount !== 1) params.set('weeks', String(weeksCount));
+    else params.delete('weeks');
+    writeCalendarState({ selectedDate: date, weeks: weeksCount });
+    const search = params.toString();
+    navigate({ pathname: location.pathname, search: search ? `?${search}` : '' }, { replace: true });
+  }
+
   function moveTo(date: string) {
     setSelectedDate(date);
+    syncCalendarUrl(date, undefined);
+  }
+
+  function changeWeeks(count: number) {
+    setWeeks(count);
+    syncCalendarUrl(undefined, count);
   }
 
   openMetricsDialogRef = async (date: string, dayTime: number) => {
@@ -333,7 +398,7 @@ export default function TrainingCalendarPage() {
   }
 
   async function exportICal() {
-    const response = await trainingApi.exportICal({ selectedDate, weeks, calendarId: 2 });
+    const response = await trainingApi.exportICal({ selectedDate, weeks, calendarId: 2, userId: queryUserId });
     downloadBlob(response.data, 'sportinme-calendar.ics');
   }
 
@@ -357,32 +422,29 @@ export default function TrainingCalendarPage() {
     ?? { plannedSeconds: 0, factSeconds: 0, plannedMeters: 0, factMeters: 0, workouts: 0 };
 
   return (
-    <Box className="tp-training-page">
-      <div className="tp-topbar">
-        <div className="tp-brand">SPORTINME <span>| Coach</span></div>
-        <nav>
-          <button type="button" onClick={() => navigate('/')}>Home</button>
-          <button type="button" className="active">Calendar</button>
-          <button type="button" onClick={() => navigate('/statistics')}>Dashboard</button>
-          <button type="button" onClick={() => navigate('/training/mesocycles')}>ATP</button>
-        </nav>
-      </div>
-      <main className="tp-coach-board">
+    <Box component="div" className="tp-coach-board">
         <section className="tp-calendar-hero">
           <div className="tp-calendar-hero-copy">
             <span>Coach command center</span>
-            <h1>{calendar ? formatCalendarTitle(calendar.selectedDate) : 'Training calendar'}</h1>
-            <p>Plan the week, review load, and jump into every workout from one focused workspace.</p>
+            <h1>{athleteName ? `Календарь: ${athleteName}` : (calendar ? formatCalendarTitle(calendar.selectedDate) : 'Training calendar')}</h1>
+            <p>{athleteName ? 'Просмотр тренировочного календаря спортсмена.' : 'Plan the week, review load, and jump into every workout from one focused workspace.'}</p>
           </div>
           <div className="tp-calendar-hero-actions">
             <ButtonGroup variant="contained">
               <Button onClick={() => calendar && moveTo(calendar.previousDate)}><ArrowBackIcon /></Button>
               <Button onClick={() => calendar && moveTo(calendar.nextDate)}><ArrowForwardIcon /></Button>
             </ButtonGroup>
+            {calendar && (
+              <WeekPicker
+                variant="icon"
+                weekStart={calendar.selectedDate}
+                onSelect={moveTo}
+              />
+            )}
             <Button variant="outlined" onClick={() => moveTo(new Date().toISOString().slice(0, 10))}>Today</Button>
             <FormControl size="small" className="tp-weeks-control">
               <InputLabel>Weeks</InputLabel>
-              <Select value={weeks} label="Weeks" onChange={event => setWeeks(Number(event.target.value))}>
+              <Select value={weeks} label="Weeks" onChange={event => changeWeeks(Number(event.target.value))}>
                 {[1, 2, 3, 4].map(value => <MenuItem key={value} value={value}>{value}</MenuItem>)}
               </Select>
             </FormControl>
@@ -443,10 +505,10 @@ export default function TrainingCalendarPage() {
           <section className="tp-calendar-main">
             <div className="tp-calendar-toolbar">
               <div className="tp-athlete">
-                <div className="tp-avatar">SI</div>
+                <div className="tp-avatar">{(athleteName ?? 'SI').slice(0, 2).toUpperCase()}</div>
                 <div>
-                  <span>SportInMe</span>
-                  <h2>Weekly training board</h2>
+                  <span>{athleteName ? 'Athlete calendar' : 'SportInMe'}</span>
+                  <h2>{athleteName ?? 'Weekly training board'}</h2>
                 </div>
               </div>
               <div className="tp-toolbar-actions">
@@ -462,7 +524,11 @@ export default function TrainingCalendarPage() {
                 <div className="tp-week-head">
                   <div>
                     <span>Week focus</span>
-                    <h2>{formatWeekRange(week)}</h2>
+                    <WeekPicker
+                      weekStart={week.start}
+                      label={formatWeekRange(week)}
+                      onSelect={moveTo}
+                    />
                   </div>
                   {week.mesocycles.length > 0 && (
                     <div className="tp-mesocycles">
@@ -476,13 +542,12 @@ export default function TrainingCalendarPage() {
                 </div>
                 <div className="tp-week-grid">
                   {week.days.map(day => <CalendarDay key={day.date} day={day} />)}
+                  <WeekTotals week={week} />
                 </div>
-                <WeekTotals week={week} />
               </section>
             ))}
           </section>
         </section>
-      </main>
       <Dialog open={!!metricDialog} onClose={() => setMetricDialog(null)} fullWidth maxWidth="sm">
         <DialogTitle>Metrics</DialogTitle>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>

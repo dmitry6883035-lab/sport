@@ -3,6 +3,7 @@ using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SportInMe.ApiContracts.Training;
+using SportInMe.Logic.Coach;
 using SportInMe.Logic.Training;
 
 namespace SportInMe.ApiHost.Controllers;
@@ -12,7 +13,8 @@ namespace SportInMe.ApiHost.Controllers;
 [Authorize]
 public sealed class TrainingController(
     TrainingCalendarService calendarService,
-    MesocycleService mesocycleService) : ControllerBase
+    MesocycleService mesocycleService,
+    CoachAccessService coachAccess) : ControllerBase
 {
     private Guid CurrentUserId => Guid.Parse(
         User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub")!);
@@ -22,9 +24,15 @@ public sealed class TrainingController(
         [FromQuery] DateOnly? selectedDate,
         [FromQuery] int? weeks,
         [FromQuery] int calendarId = 2,
+        [FromQuery] Guid? userId = null,
         CancellationToken ct = default)
     {
-        var calendar = await calendarService.GetCalendarAsync(CurrentUserId, selectedDate, weeks, calendarId, ct);
+        var targetUserId = userId ?? CurrentUserId;
+        if (targetUserId != CurrentUserId
+            && !await coachAccess.CanViewAthleteCalendarAsync(CurrentUserId, targetUserId, ct))
+            return Forbid();
+
+        var calendar = await calendarService.GetCalendarAsync(targetUserId, selectedDate, weeks, calendarId, ct);
         return Ok(calendar);
     }
 
@@ -33,9 +41,15 @@ public sealed class TrainingController(
         [FromQuery] DateOnly? selectedDate,
         [FromQuery] int? weeks,
         [FromQuery] int calendarId = 2,
+        [FromQuery] Guid? userId = null,
         CancellationToken ct = default)
     {
-        var calendar = await calendarService.GetCalendarAsync(CurrentUserId, selectedDate, weeks, calendarId, ct);
+        var targetUserId = userId ?? CurrentUserId;
+        if (targetUserId != CurrentUserId
+            && !await coachAccess.CanViewAthleteCalendarAsync(CurrentUserId, targetUserId, ct))
+            return Forbid();
+
+        var calendar = await calendarService.GetCalendarAsync(targetUserId, selectedDate, weeks, calendarId, ct);
         return Ok(calendar);
     }
 
@@ -44,9 +58,15 @@ public sealed class TrainingController(
         [FromQuery] DateOnly? selectedDate,
         [FromQuery] int? weeks,
         [FromQuery] int calendarId = 2,
+        [FromQuery] Guid? userId = null,
         CancellationToken ct = default)
     {
-        var calendar = await calendarService.GetCalendarAsync(CurrentUserId, selectedDate, weeks, calendarId, ct);
+        var targetUserId = userId ?? CurrentUserId;
+        if (targetUserId != CurrentUserId
+            && !await coachAccess.CanViewAthleteCalendarAsync(CurrentUserId, targetUserId, ct))
+            return Forbid();
+
+        var calendar = await calendarService.GetCalendarAsync(targetUserId, selectedDate, weeks, calendarId, ct);
         var content = BuildICalendar(calendar);
         return File(Encoding.UTF8.GetBytes(content), "text/calendar", "sportinme-calendar.ics");
     }

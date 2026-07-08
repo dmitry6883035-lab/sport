@@ -18,6 +18,9 @@ import DeviceDataDetailsPage from './pages/DeviceDataDetailsPage';
 import AuthCallbackPage from './pages/AuthCallbackPage';
 import BlogsPage from './pages/BlogsPage';
 import BlogPage from './pages/BlogPage';
+import SportsmenPage from './pages/SportsmenPage';
+import TeamsPage from './pages/TeamsPage';
+import TeamPage from './pages/TeamPage';
 import { colors } from './theme/colors';
 
 const theme = createTheme({
@@ -49,6 +52,9 @@ function AppRoutes() {
         <Route path="/device-data/:id" element={<DeviceDataDetailsPage />} />
         <Route path="/blogs" element={<BlogsPage />} />
         <Route path="/blog/:id" element={<BlogPage />} />
+        <Route path="/coach/sportsmen" element={<SportsmenPage />} />
+        <Route path="/teams" element={<TeamsPage />} />
+        <Route path="/teams/:id" element={<TeamPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

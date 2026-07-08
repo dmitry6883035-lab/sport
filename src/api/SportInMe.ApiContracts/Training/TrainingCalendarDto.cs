@@ -1,3 +1,4 @@
+using SportInMe.ApiContracts.Coach;
 using SportInMe.ApiContracts.Workouts;
 
 namespace SportInMe.ApiContracts.Training;
@@ -8,6 +9,7 @@ public sealed class TrainingCalendarDto
     public DateOnly PreviousDate { get; set; }
     public DateOnly NextDate { get; set; }
     public int WeeksCount { get; set; }
+    public UserSummaryDto? SubjectUser { get; set; }
     public List<TrainingCalendarWeekDto> Weeks { get; set; } = [];
 }
 

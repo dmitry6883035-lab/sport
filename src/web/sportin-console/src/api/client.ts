@@ -95,6 +95,7 @@ export interface TrainingCalendarDto {
   previousDate: string;
   nextDate: string;
   weeksCount: number;
+  subjectUser?: UserSummaryDto | null;
   weeks: TrainingCalendarWeekDto[];
 }
 
@@ -397,11 +398,11 @@ export const activitiesApi = {
 };
 
 export const trainingApi = {
-  calendar: (params?: { selectedDate?: string; weeks?: number; calendarId?: number }) =>
+  calendar: (params?: { selectedDate?: string; weeks?: number; calendarId?: number; userId?: string }) =>
     api.get<TrainingCalendarDto>('/api/training/calendar', { params }),
-  printCalendar: (params?: { selectedDate?: string; weeks?: number; calendarId?: number }) =>
+  printCalendar: (params?: { selectedDate?: string; weeks?: number; calendarId?: number; userId?: string }) =>
     api.get<TrainingCalendarDto>('/api/training/calendar/print', { params }),
-  exportICal: (params?: { selectedDate?: string; weeks?: number; calendarId?: number }) =>
+  exportICal: (params?: { selectedDate?: string; weeks?: number; calendarId?: number; userId?: string }) =>
     api.get<Blob>('/api/training/calendar/export.ics', { params, responseType: 'blob' }),
   mesocycles: (params?: { start?: string; end?: string }) =>
     api.get<MesocyclesDto>('/api/training/mesocycles', { params }),
@@ -464,6 +465,7 @@ export interface BlogPostDto {
   id: number;
   title: string;
   excerpt: string;
+  coverImageUrl?: string | null;
   author: string;
   publishedAt: string;
   isLocked: boolean;
@@ -499,4 +501,66 @@ export const blogsApi = {
   get: (id: number | string) => api.get<BlogPostDetailDto>(`/api/blogs/${id}`),
   update: (id: number | string, data: UpdateBlogPostRequest) =>
     api.put<BlogPostDetailDto>(`/api/blogs/${id}`, data),
+};
+
+export interface UserSummaryDto {
+  id: string;
+  displayName: string;
+  role: string;
+}
+
+export interface SportsmanDto {
+  user: UserSummaryDto;
+  trainers: UserSummaryDto[];
+  lastPlannedWorkoutDate?: string | null;
+  plannedSeconds: number;
+  factSeconds: number;
+  workoutCount: number;
+}
+
+export interface SportsmenListDto {
+  weekStart: string;
+  selectedTrainer?: UserSummaryDto | null;
+  sportsmen: SportsmanDto[];
+}
+
+export interface CoachingCompanyListItemDto {
+  id: string;
+  name: string;
+  website?: string | null;
+  description?: string | null;
+  trainersCount: number;
+  athletesCount: number;
+}
+
+export interface CoachingCompanyMemberDto {
+  id: string;
+  userId: string;
+  displayName: string;
+  role: string;
+  isAdmin: boolean;
+  isTrainer: boolean;
+  isAthlete: boolean;
+  canViewCalendar: boolean;
+}
+
+export interface CoachingCompanyDetailDto {
+  id: string;
+  name: string;
+  website?: string | null;
+  description?: string | null;
+  admins: CoachingCompanyMemberDto[];
+  trainers: CoachingCompanyMemberDto[];
+  athletes: CoachingCompanyMemberDto[];
+}
+
+export const coachApi = {
+  trainers: () => api.get<{ trainers: UserSummaryDto[] }>('/api/coach/trainers'),
+  sportsmen: (params?: { trainerId?: string; weekStart?: string }) =>
+    api.get<SportsmenListDto>('/api/coach/sportsmen', { params }),
+};
+
+export const teamsApi = {
+  list: () => api.get<CoachingCompanyListItemDto[]>('/api/teams'),
+  get: (id: string) => api.get<CoachingCompanyDetailDto>(`/api/teams/${id}`),
 };

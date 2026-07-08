@@ -176,12 +176,28 @@ export default function BlogsPage() {
                   boxShadow: '0 22px 48px rgba(15, 23, 42, 0.12)',
                 },
               }}>
-                <Box sx={{
-                  height: 92,
-                  mb: 2,
-                  borderRadius: 3,
-                  background: `linear-gradient(135deg, ${accentForId(post.id)}, #0f172a)`,
-                }} />
+                {post.coverImageUrl ? (
+                  <Box
+                    component="img"
+                    src={post.coverImageUrl}
+                    alt=""
+                    sx={{
+                      height: 92,
+                      mb: 2,
+                      borderRadius: 3,
+                      width: '100%',
+                      objectFit: 'cover',
+                      display: 'block',
+                    }}
+                  />
+                ) : (
+                  <Box sx={{
+                    height: 92,
+                    mb: 2,
+                    borderRadius: 3,
+                    background: `linear-gradient(135deg, ${accentForId(post.id)}, #0f172a)`,
+                  }} />
+                )}
                 <Stack direction="row" spacing={1} sx={{ mb: 1.5, alignItems: 'center' }}>
                   <Chip
                     label={post.isLocked ? 'Закрыта' : 'Блог'}

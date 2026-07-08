@@ -9,7 +9,9 @@ using SportInMe.Data.Db;
 using SportInMe.Logic.Activities;
 using SportInMe.Logic.Auth;
 using SportInMe.Logic.Blogs;
+using SportInMe.Logic.Coach;
 using SportInMe.Logic.Media;
+using SportInMe.Logic.Teams;
 using SportInMe.Logic.Training;
 using SportInMe.Logic.Workouts;
 
@@ -90,6 +92,9 @@ builder.Services.AddScoped<ZonesService>();
 builder.Services.AddScoped<CoachNotesService>();
 builder.Services.AddScoped<StatisticsService>();
 builder.Services.AddScoped<DeviceDataService>();
+builder.Services.AddScoped<CoachAccessService>();
+builder.Services.AddScoped<CoachService>();
+builder.Services.AddScoped<TeamsService>();
 builder.Services.AddScoped<BlogService>();
 builder.Services.AddScoped<MediaService>();
 
@@ -124,7 +129,9 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var dbCtx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var userManager = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
     await dbCtx.Database.MigrateAsync();
+    await CoachingDemoSeeder.SeedAsync(dbCtx, userManager);
 }
 
 app.UseSwagger();

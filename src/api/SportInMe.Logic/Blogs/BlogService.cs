@@ -80,6 +80,7 @@ public sealed class BlogService(AppDbContext db)
         Id = item.Id,
         Title = item.Title,
         Excerpt = ToExcerpt(item.Text),
+        CoverImageUrl = BlogRichTextFormatter.ExtractFirstImageUrl(item.Text),
         Author = $"User {item.UserId}",
         PublishedAt = item.Date,
         IsLocked = item.IsLocked

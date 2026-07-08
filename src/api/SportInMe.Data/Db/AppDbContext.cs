@@ -31,6 +31,9 @@ public sealed class AppDbContext : IdentityDbContext<AppUser, AppRole, Guid>
     public DbSet<LegacyMedia> LegacyMedia => Set<LegacyMedia>();
     public DbSet<LegacyFileInfo> LegacyFileInfos => Set<LegacyFileInfo>();
     public DbSet<LegacyFile> LegacyFiles => Set<LegacyFile>();
+    public DbSet<UserRelation> UserRelations => Set<UserRelation>();
+    public DbSet<CoachingCompany> CoachingCompanies => Set<CoachingCompany>();
+    public DbSet<CoachingCompanyMember> CoachingCompanyMembers => Set<CoachingCompanyMember>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -294,6 +297,35 @@ public sealed class AppDbContext : IdentityDbContext<AppUser, AppRole, Guid>
             e.HasKey(x => x.Id);
             e.Property(x => x.Extension).HasMaxLength(10).IsRequired();
             e.Property(x => x.Body).IsRequired();
+        });
+
+        builder.Entity<UserRelation>(e =>
+        {
+            e.ToTable("user_relations");
+            e.HasKey(r => new { r.UserForWhomId, r.UserWhoId });
+            e.HasOne<AppUser>().WithMany().HasForeignKey(r => r.UserForWhomId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<AppUser>().WithMany().HasForeignKey(r => r.UserWhoId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(r => new { r.UserWhoId, r.IsTrainer });
+        });
+
+        builder.Entity<CoachingCompany>(e =>
+        {
+            e.ToTable("coaching_companies");
+            e.HasKey(c => c.Id);
+            e.Property(c => c.Name).HasMaxLength(256).IsRequired();
+            e.Property(c => c.Website).HasMaxLength(512);
+            e.Property(c => c.Description).HasMaxLength(4000);
+            e.HasMany(c => c.Members).WithOne(m => m.CoachingCompany).HasForeignKey(m => m.CoachingCompanyId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<CoachingCompanyMember>(e =>
+        {
+            e.ToTable("coaching_company_members");
+            e.HasKey(m => m.Id);
+            e.Property(m => m.Note).HasMaxLength(2000);
+            e.HasOne<AppUser>().WithMany().HasForeignKey(m => m.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(m => new { m.CoachingCompanyId, m.UserId }).IsUnique();
+            e.HasIndex(m => new { m.UserId, m.IsAdmin });
         });
     }
 }

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SportInMe.ApiContracts.Coach;
 using SportInMe.ApiContracts.Training;
 using SportInMe.ApiContracts.Workouts;
 using SportInMe.Core.Entities;
@@ -59,12 +60,23 @@ public sealed class TrainingCalendarService(AppDbContext db, MesocycleService me
             .Where(x => x.RootId.HasValue && noteRootIds.Contains(x.RootId.Value) && !x.IsDeleted)
             .ToListAsync(ct);
 
+        var subjectUser = await db.Users.AsNoTracking()
+            .Where(u => u.Id == userId)
+            .Select(u => new UserSummaryDto
+            {
+                Id = u.Id,
+                DisplayName = u.DisplayName,
+                Role = u.Role.ToString()
+            })
+            .FirstOrDefaultAsync(ct);
+
         return new TrainingCalendarDto
         {
             SelectedDate = selected,
             PreviousDate = selected.AddDays(-7),
             NextDate = selected.AddDays(7),
             WeeksCount = weeksCount,
+            SubjectUser = subjectUser,
             Weeks = Enumerable.Range(0, weeksCount)
                 .Select(index => BuildWeek(selected.AddDays(index * 7), sessions, mesocycles, metricValues, coachNotes, noteComments, userId))
                 .ToList()

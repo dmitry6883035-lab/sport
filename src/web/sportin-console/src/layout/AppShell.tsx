@@ -1,20 +1,27 @@
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
-import {
-  AppBar, Toolbar, Typography, IconButton, BottomNavigation, BottomNavigationAction, Box, Menu, MenuItem, Divider,
-} from '@mui/material';
-import MenuIcon from '@mui/icons-material/Menu';
-import HomeIcon from '@mui/icons-material/Home';
-import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
-import SettingsIcon from '@mui/icons-material/Settings';
+import { Box, IconButton, Menu, MenuItem, Divider } from '@mui/material';
+import MoreVertIcon from '@mui/icons-material/MoreVert';
 import { useState } from 'react';
 import { useAuth } from '../auth/AuthContext';
-import { colors } from '../theme/colors';
 
-const tabs = [
-  { path: '/', label: 'Home', icon: HomeIcon },
-  { path: '/training/calendar', label: 'Тренировки', icon: CalendarMonthIcon },
-  { path: '/settings', label: 'Settings', icon: SettingsIcon },
+const mainNav = [
+  { path: '/', label: 'Home' },
+  { path: '/training/calendar', label: 'Calendar' },
+  { path: '/statistics', label: 'Dashboard' },
+  { path: '/training/mesocycles', label: 'ATP' },
+  { path: '/workouts', label: 'Workouts' },
+  { path: '/settings', label: 'Settings' },
 ];
+
+function activeNav(pathname: string): string {
+  if (pathname === '/') return '/';
+  if (pathname.startsWith('/training/calendar')) return '/training/calendar';
+  if (pathname.startsWith('/statistics')) return '/statistics';
+  if (pathname.startsWith('/training/mesocycles')) return '/training/mesocycles';
+  if (pathname.startsWith('/workouts') || pathname.startsWith('/workout/')) return '/workouts';
+  if (pathname.startsWith('/settings')) return '/settings';
+  return '';
+}
 
 export default function AppShell() {
   const navigate = useNavigate();
@@ -22,52 +29,50 @@ export default function AppShell() {
   const { user, logout } = useAuth();
   const [menuAnchor, setMenuAnchor] = useState<null | HTMLElement>(null);
   const hideNav = location.pathname.startsWith('/login') || location.pathname.startsWith('/auth');
-  const fullBleedCalendar = location.pathname === '/training/calendar';
-  const hideBottom = location.pathname.startsWith('/workout/');
-  const currentTab = location.pathname.startsWith('/training') || location.pathname === '/workouts'
-    ? '/training/calendar'
-    : tabs.find(t => t.path === location.pathname)?.path ?? false;
+  const current = activeNav(location.pathname);
 
-  if (hideNav || fullBleedCalendar) return <Outlet />;
+  if (hideNav) return <Outlet />;
 
   return (
-    <Box sx={{ minHeight: '100vh', bgcolor: '#fff', display: 'flex', flexDirection: 'column' }}>
-      <AppBar position="static" sx={{ bgcolor: colors.tint }}>
-        <Toolbar>
-          <IconButton color="inherit" edge="start" onClick={e => setMenuAnchor(e.currentTarget)}>
-            <MenuIcon />
+    <Box className="tp-training-page">
+      <header className="tp-topbar">
+        <div className="tp-brand">SPORTINME <span>| Coach</span></div>
+        <nav>
+          {mainNav.map(item => (
+            <button
+              key={item.path}
+              type="button"
+              className={current === item.path ? 'active' : ''}
+              onClick={() => navigate(item.path)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+        <div className="tp-topbar-user">
+          <span>{user?.displayName}</span>
+          <IconButton
+            size="small"
+            sx={{ color: '#cbd5e1' }}
+            onClick={e => setMenuAnchor(e.currentTarget)}
+            aria-label="More"
+          >
+            <MoreVertIcon fontSize="small" />
           </IconButton>
-          <Typography variant="h6" sx={{ flex: 1, textAlign: 'center' }}>SportIn.Me</Typography>
-          <Typography variant="body2" sx={{ mr: 1 }}>{user?.displayName}</Typography>
-        </Toolbar>
-      </AppBar>
+        </div>
+      </header>
       <Menu anchorEl={menuAnchor} open={!!menuAnchor} onClose={() => setMenuAnchor(null)}>
-        <MenuItem onClick={() => { setMenuAnchor(null); navigate('/training/calendar'); }}>Training</MenuItem>
-        <MenuItem onClick={() => { setMenuAnchor(null); navigate('/training/mesocycles'); }}>Mesocycles</MenuItem>
-        <MenuItem onClick={() => { setMenuAnchor(null); navigate('/workouts'); }}>Workout list</MenuItem>
+        <MenuItem onClick={() => { setMenuAnchor(null); navigate('/coach/sportsmen'); }}>Sportsmen</MenuItem>
+        <MenuItem onClick={() => { setMenuAnchor(null); navigate('/teams'); }}>Teams</MenuItem>
         <MenuItem onClick={() => { setMenuAnchor(null); navigate('/workouts/search'); }}>Workout search</MenuItem>
-        <MenuItem onClick={() => { setMenuAnchor(null); navigate('/statistics'); }}>Statistics</MenuItem>
         <MenuItem onClick={() => { setMenuAnchor(null); navigate('/device-data'); }}>Device data</MenuItem>
         <MenuItem onClick={() => { setMenuAnchor(null); navigate('/blogs'); }}>Blogs</MenuItem>
-        <MenuItem onClick={() => { setMenuAnchor(null); navigate('/settings'); }}>Preferences</MenuItem>
         <Divider />
         <MenuItem onClick={() => { logout(); navigate('/login'); }}>Sign out</MenuItem>
       </Menu>
-      <Box sx={{ flex: 1, pb: hideBottom ? 0 : 7 }}>
+      <main className="tp-canvas">
         <Outlet />
-      </Box>
-      {!hideBottom && (
-        <BottomNavigation
-          value={currentTab}
-          onChange={(_, v) => navigate(v)}
-          showLabels
-          sx={{ position: 'fixed', bottom: 0, left: 0, right: 0, borderTop: '1px solid #eee', bgcolor: colors.tabBar }}
-        >
-          {tabs.map(t => (
-            <BottomNavigationAction key={t.path} label={t.label} value={t.path} icon={<t.icon />} />
-          ))}
-        </BottomNavigation>
-      )}
+      </main>
     </Box>
   );
 }

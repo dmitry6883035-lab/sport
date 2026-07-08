@@ -376,6 +376,80 @@ namespace SportInMe.Data.Db.Migrations
                     b.ToTable("coach_notes", "sport");
                 });
 
+            modelBuilder.Entity("SportInMe.Core.Entities.CoachingCompany", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsPending")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("Website")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("coaching_companies", "sport");
+                });
+
+            modelBuilder.Entity("SportInMe.Core.Entities.CoachingCompanyMember", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CoachingCompanyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<bool>("IsAdmin")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsAthlete")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsAthletePending")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsTrainer")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateOnly?>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CoachingCompanyId", "UserId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "IsAdmin");
+
+                    b.ToTable("coaching_company_members", "sport");
+                });
+
             modelBuilder.Entity("SportInMe.Core.Entities.Comment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -583,6 +657,159 @@ namespace SportInMe.Data.Db.Migrations
                     b.HasIndex("DeviceDataLapId", "Time");
 
                     b.ToTable("device_data_track_points", "sport");
+                });
+
+            modelBuilder.Entity("SportInMe.Core.Entities.LegacyBlogRecord", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CommentId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsLocked")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("LastEditDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("MeetingId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("BlogRecord", "legacy_mssql", t =>
+                        {
+                            t.ExcludeFromMigrations();
+                        });
+                });
+
+            modelBuilder.Entity("SportInMe.Core.Entities.LegacyFile", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<byte[]>("Body")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("Extension")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("File", "legacy_mssql", t =>
+                        {
+                            t.ExcludeFromMigrations();
+                        });
+                });
+
+            modelBuilder.Entity("SportInMe.Core.Entities.LegacyFileInfo", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CommentId")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("ContentLength")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Extension")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<string>("FileId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("MimeType")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("FileInfo", "legacy_mssql", t =>
+                        {
+                            t.ExcludeFromMigrations();
+                        });
+                });
+
+            modelBuilder.Entity("SportInMe.Core.Entities.LegacyMedia", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("AlbumId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("CommentId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("FileInfoId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("GPSLatitude")
+                        .HasColumnType("text");
+
+                    b.Property<string>("GPSLongitude")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Title")
+                        .HasColumnType("text");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Media", "legacy_mssql", t =>
+                        {
+                            t.ExcludeFromMigrations();
+                        });
                 });
 
             modelBuilder.Entity("SportInMe.Core.Entities.MesocycleAssignment", b =>
@@ -983,6 +1210,24 @@ namespace SportInMe.Data.Db.Migrations
                     b.HasIndex("MetricId");
 
                     b.ToTable("user_metrics", "sport");
+                });
+
+            modelBuilder.Entity("SportInMe.Core.Entities.UserRelation", b =>
+                {
+                    b.Property<Guid>("UserForWhomId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserWhoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsTrainer")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("UserForWhomId", "UserWhoId");
+
+                    b.HasIndex("UserWhoId", "IsTrainer");
+
+                    b.ToTable("user_relations", "sport");
                 });
 
             modelBuilder.Entity("SportInMe.Core.Entities.UserZone", b =>
@@ -1496,6 +1741,23 @@ namespace SportInMe.Data.Db.Migrations
                     b.Navigation("CommentRoot");
                 });
 
+            modelBuilder.Entity("SportInMe.Core.Entities.CoachingCompanyMember", b =>
+                {
+                    b.HasOne("SportInMe.Core.Entities.CoachingCompany", "CoachingCompany")
+                        .WithMany("Members")
+                        .HasForeignKey("CoachingCompanyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SportInMe.Data.Db.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CoachingCompany");
+                });
+
             modelBuilder.Entity("SportInMe.Core.Entities.Comment", b =>
                 {
                     b.HasOne("SportInMe.Core.Entities.Comment", "Parent")
@@ -1650,6 +1912,21 @@ namespace SportInMe.Data.Db.Migrations
                     b.Navigation("Metric");
                 });
 
+            modelBuilder.Entity("SportInMe.Core.Entities.UserRelation", b =>
+                {
+                    b.HasOne("SportInMe.Data.Db.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserForWhomId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SportInMe.Data.Db.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserWhoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SportInMe.Core.Entities.UserZone", b =>
                 {
                     b.HasOne("SportInMe.Data.Db.AppUser", null)
@@ -1740,6 +2017,11 @@ namespace SportInMe.Data.Db.Migrations
                     b.Navigation("WorkoutActivities");
 
                     b.Navigation("ZoneTypes");
+                });
+
+            modelBuilder.Entity("SportInMe.Core.Entities.CoachingCompany", b =>
+                {
+                    b.Navigation("Members");
                 });
 
             modelBuilder.Entity("SportInMe.Core.Entities.Comment", b =>
